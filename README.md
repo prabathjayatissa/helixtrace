@@ -1,5 +1,9 @@
 # HelixTrace
 
+<img width="1437" height="676" alt="Screenshot 2026-12-11 at 23 06 24" src="https://github.com/user-attachments/assets/2de4781b-326d-42c0-9d9e-f3182a97ddb1" />
+
+
+
 **DNA structural alphabet + central dogma explorer.** Feed HelixTrace a
 PDB/mmCIF structure (by RCSB ID, upload, or pasted text) and it finds every
 nucleic acid chain, encodes each nucleotide as a 3DI-style structural token,
