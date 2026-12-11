@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HelixTrace · DNA 3DI & Central Dogma Explorer</title>
+  <meta name="description" content="Turn PDB and mmCIF DNA structures into a transparent 3DI-style structural alphabet, then transcribe, translate and fold sequences.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M11 4c0 6 10 6 10 12s-10 6-10 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M21 4c0 6-10 6-10 12s10 6 10 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+          <path d="M12.4 10.5h7.2M11.2 16h9.6M12.4 21.5h7.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>HelixTrace</strong>
+        <small>DNA 3DI + central dogma</small>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#input-panel">Analyze</a>
+      <a href="#results">Results</a>
+      <a href="#central-dogma">Central dogma</a>
+      <a href="#method">Method</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Structure &rarr; sequence &rarr; shape</span>
+        <h1>Trace DNA from base pairs to folded peptide.</h1>
+        <p class="lede">
+          Fetch an RCSB entry, drop a structure file, or paste coordinates.
+          HelixTrace finds nucleic chains and encodes each residue as a
+          3DI-style token. Or paste a DNA sequence to transcribe mRNA,
+          translate a peptide, and predict its 3D fold.
+        </p>
+        <ul class="feature-list">
+          <li><span class="dot dot-teal"></span>20-state DNA alphabet from backbone pseudo-dihedrals</li>
+          <li><span class="dot dot-violet"></span>DNA &rarr; mRNA &rarr; peptide with a full codon table</li>
+          <li><span class="dot dot-amber"></span>ESMFold prediction with an interactive 3D viewer</li>
+          <li><span class="dot dot-teal"></span>Works offline for parsing and sequence conversion</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="helix-card">
+          <div class="helix-card-head">
+            <span>Encoded trace</span>
+            <span class="live-dot">20 states</span>
+          </div>
+          <div class="helix-tokens">
+            <span class="token" style="background:hsl(190 70% 90%);color:hsl(190 55% 30%)">B</span>
+            <span class="token" style="background:hsl(260 70% 92%);color:hsl(260 55% 34%)">K</span>
+            <span class="token" style="background:hsl(30 85% 90%);color:hsl(30 60% 32%)">F</span>
+            <span class="token" style="background:hsl(330 70% 93%);color:hsl(330 55% 34%)">P</span>
+            <span class="token" style="background:hsl(140 55% 90%);color:hsl(140 45% 28%)">C</span>
+            <span class="token" style="background:hsl(210 80% 92%);color:hsl(210 60% 32%)">H</span>
+            <span class="token" style="background:hsl(280 65% 92%);color:hsl(280 50% 34%)">M</span>
+            <span class="token" style="background:hsl(50 85% 88%);color:hsl(50 60% 28%)">R</span>
+          </div>
+          <svg class="helix-art" viewBox="0 0 240 110" fill="none">
+            <path d="M8 18c44 0 44 74 88 74s44-74 88-74 44 74 48 74" stroke="#5eead4" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+            <path d="M8 92c44 0 44-74 88-74s44 74 88 74 44-74 48-74" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+            <path d="M32 26h12M54 42h12M78 58h12M102 58h12M126 42h12M150 26h12" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+          </svg>
+          <div class="helix-card-foot">
+            <span>5 curvature bins</span>
+            <span>&times;</span>
+            <span>4 twist bins</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="input-panel">
+      <div class="tabs" role="tablist" aria-label="Input method">
+        <button class="tab active" type="button" role="tab" aria-selected="true" data-mode="id">PDB ID</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-mode="upload">Upload file</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-mode="paste">Paste text</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-mode="sequence">DNA sequence</button>
+      </div>
+
+      <form id="analyze-form" novalidate>
+        <div class="pane active" data-pane="id" role="tabpanel">
+          <label class="field-label" for="pdb-id">RCSB PDB identifier</label>
+          <div class="input-row">
+            <div class="input-shell">
+              <span class="prefix">PDB</span>
+              <input id="pdb-id" name="pdb_id" placeholder="1BNA" maxlength="8"
+                     autocomplete="off" spellcheck="false" autocapitalize="characters">
+            </div>
+            <button class="primary" type="submit"><span class="btn-label">Analyze</span></button>
+          </div>
+          <div class="quick-row">
+            <span class="quick-label">Try</span>
+            <button type="button" class="chip" data-id="1BNA">1BNA</button>
+            <button type="button" class="chip" data-id="1D23">1D23</button>
+            <button type="button" class="chip" data-id="4Z6C">4Z6C</button>
+            <button type="button" class="ghost-link" id="use-sample">bundled 1BNA (offline)</button>
+          </div>
+        </div>
+
+        <div class="pane" data-pane="upload" role="tabpanel">
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="file-input" accept=".pdb,.ent,.cif,.mmcif,.txt" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <strong>Drop a .pdb or .cif file</strong>
+            <span id="file-name">or click to browse &middot; up to 30 MB</span>
+          </label>
+          <div class="pane-actions">
+            <button class="primary" type="submit"><span class="btn-label">Analyze file</span></button>
+          </div>
+        </div>
+
+        <div class="pane" data-pane="paste" role="tabpanel">
+          <label class="field-label" for="paste-input">Structure text</label>
+          <textarea id="paste-input" rows="9" spellcheck="false"
+                    placeholder="ATOM      1  P    DC A   1      10.000  20.000  30.000  1.00 20.00           P"></textarea>
+          <div class="pane-actions">
+            <button class="primary" type="submit"><span class="btn-label">Analyze text</span></button>
+          </div>
+        </div>
+
+        <div class="pane" data-pane="sequence" role="tabpanel">
+          <div class="seq-form-grid">
+            <div class="seq-main">
+              <label class="field-label" for="dna-input">DNA sequence</label>
+              <textarea id="dna-input" rows="8" spellcheck="false"
+                        placeholder="ATGGGCATTGTGGAACAGTGCTGCACCAGCATCTGCAGCCTCTACCAGCTGGAAAACTACTGCAACTAA"></textarea>
+              <p class="pane-note">
+                Whitespace and FASTA headers are ignored. The input is treated
+                as mature coding DNA &mdash; introns are not spliced.
+              </p>
+            </div>
+            <div class="seq-options">
+              <label class="field-label" for="dna-name">Name <span class="optional">optional</span></label>
+              <input class="text-input" id="dna-name" maxlength="120" placeholder="Insulin fragment">
+
+              <label class="field-label" for="dna-strand">Input strand</label>
+              <select id="dna-strand">
+                <option value="coding">Coding strand (5&prime;&rarr;3&prime;)</option>
+                <option value="template">Template strand (3&prime;&rarr;5&prime;)</option>
+              </select>
+
+              <label class="field-label" for="dna-frame">Reading frame</label>
+              <select id="dna-frame">
+                <option value="1">+1</option>
+                <option value="2">+2</option>
+                <option value="3">+3</option>
+              </select>
+
+              <label class="checkbox-row" for="dna-stop">
+                <input type="checkbox" id="dna-stop" checked>
+                <span>Stop at the first stop codon</span>
+              </label>
+            </div>
+          </div>
+          <div class="pane-actions pane-actions-split">
+            <button type="button" class="ghost-link" id="use-example-dna">Load an example</button>
+            <button class="primary" type="submit"><span class="btn-label">Transcribe &amp; translate</span></button>
+          </div>
+          <p class="pane-note caveat" id="sequence-caveat" hidden></p>
+        </div>
+
+        <p class="status" id="status" role="status"></p>
+      </form>
+    </section>
+
+    <section id="results" class="results" hidden>
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Encoded output</span>
+          <h2 id="structure-title">Results</h2>
+          <p id="structure-subtitle" class="section-sub"></p>
+        </div>
+        <button class="secondary" id="download-csv" type="button">Download CSV</button>
+      </div>
+
+      <div class="summary-grid" id="summary"></div>
+
+      <div class="table-card">
+        <div class="table-card-head">
+          <h3>Chain table</h3>
+          <span class="table-hint">Click a row to expand details</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">3DI type</th>
+                <th scope="col" class="length-col">length</th>
+                <th scope="col">source</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="footnote">
+        Tokens describe local C1&prime; backbone shape: two overlapping
+        pseudo-dihedrals quantised into 5 curvature &times; 4 twist bins.
+        The terminal residues of each chain are shown as <code>-</code>
+        because they lack a full five-point window.
+      </p>
+    </section>
+
+    <section id="central-dogma" class="central-dogma" hidden>
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Central dogma</span>
+          <h2 id="dogma-title">DNA &rarr; mRNA &rarr; peptide</h2>
+          <p id="dogma-subtitle" class="section-sub"></p>
+        </div>
+        <button class="secondary" id="download-fasta" type="button">Download FASTA</button>
+      </div>
+
+      <div class="dogma-flow" id="dogma-cards" aria-live="polite"></div>
+      <div id="dogma-warnings"></div>
+
+      <div class="dogma-grid">
+        <div class="table-card codon-card">
+          <div class="table-card-head">
+            <h3>Codon table</h3>
+            <span class="table-hint" id="codon-hint">DNA codon &rarr; mRNA codon &rarr; amino acid</span>
+          </div>
+          <div class="codon-scroll" id="codon-list"></div>
+        </div>
+
+        <aside class="prediction-card" id="prediction-card">
+          <div class="prediction-head">
+            <div>
+              <span class="detail-label">Predicted structure</span>
+              <h3>Fold the peptide</h3>
+            </div>
+            <span class="prediction-badge" id="prediction-badge">ESMFold</span>
+          </div>
+          <p class="prediction-copy" id="prediction-copy">
+            Predict a 3D backbone from the translated peptide sequence.
+          </p>
+          <label class="privacy-row" for="privacy-ack">
+            <input type="checkbox" id="privacy-ack">
+            <span>
+              I understand the peptide sequence is sent to Meta&rsquo;s public
+              ESM Atlas service, with a fallback to a public Hugging Face
+              ESMFold Space. Do not submit confidential sequences.
+            </span>
+          </label>
+          <button class="primary predict-btn" id="predict-button" type="button" disabled>
+            Predict 3D structure
+          </button>
+          <p class="prediction-status" id="prediction-status" role="status"></p>
+
+          <div class="viewer-shell" id="viewer-shell" hidden>
+            <div class="viewer-bar">
+              <span id="viewer-meta">ESMFold v1 prediction</span>
+              <button class="small-btn" id="download-pdb" type="button">Download PDB</button>
+            </div>
+            <div id="viewer" class="mol-viewer"></div>
+            <div class="viewer-legend">
+              <span><i class="legend-swatch" style="background:#0053d6"></i> &ge; 90</span>
+              <span><i class="legend-swatch" style="background:#65cbf3"></i> 70&ndash;90</span>
+              <span><i class="legend-swatch" style="background:#ffdb13"></i> 50&ndash;70</span>
+              <span><i class="legend-swatch" style="background:#ff7d45"></i> &lt; 50</span>
+              <span class="legend-note">pLDDT</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <p class="footnote">
+        Transcription maps T to U and, for template-strand input, takes the
+        reverse complement first. Translation uses the standard genetic code.
+        The 3D model is an <strong>ESMFold prediction</strong>, not an
+        experimentally determined structure; low pLDDT regions are genuinely
+        uncertain. Prediction is limited to 400 amino acids and requires a
+        network connection. If ESM Atlas is unavailable, the request falls back
+        to a public Hugging Face ESMFold Space.
+      </p>
+    </section>
+
+    <section id="method" class="method">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">How it works</span>
+          <h2>Transparent by design</h2>
+        </div>
+      </div>
+      <div class="method-grid">
+        <article class="method-card">
+          <span class="method-num">01</span>
+          <h3>Chain detection</h3>
+          <p>Residues are treated as nucleotides when they carry a C1&prime; or
+            P atom. Chains are labelled DNA or RNA by residue names and the
+            presence of O2&prime;, so mixed structures stay honest.</p>
+        </article>
+        <article class="method-card">
+          <span class="method-num">02</span>
+          <h3>3DI-style encoding</h3>
+          <p>For each residue, HelixTrace measures two overlapping
+            pseudo-dihedrals along the C1&prime; trace and quantises them into
+            20 states &mdash; five curvature bins by four twist bins.</p>
+        </article>
+        <article class="method-card">
+          <span class="method-num">03</span>
+          <h3>Honest scope</h3>
+          <p>Foldseek&rsquo;s 3DI model is trained on protein backbones; there is
+            no official DNA 3DI. This is a deterministic, DNA-oriented
+            analogue, not a reimplementation of the trained model.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>HelixTrace &middot; a small, dependency-free structural alphabet explorer.</span>
+    <a href="/docs">API docs</a>
+  </footer>
+
+  <div class="toast" id="toast" role="alert" aria-live="assertive"></div>
+  <script src="/static/vendor/3Dmol-min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
