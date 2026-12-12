@@ -6,9 +6,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.engine.alphabet import ALPHABET, dihedral, encode, token_for
-from app.engine.analyze import analyze_structure_text, base_letter, detect_format
+from app.engine.analyze import (
+    amino_acid_letter,
+    analyze_structure_text,
+    base_letter,
+    detect_format,
+    is_amino_acid,
+)
 from app.engine.fetch import FetchError, _normalize
-from app.engine.parser import parse_cif, parse_pdb
+from app.engine.parser import Atom, Residue, parse_cif, parse_pdb
 from app.engine.predict import (
     PredictionError,
     mean_plddt,
@@ -19,7 +25,9 @@ from app.engine.sequence import (
     CODON_TABLE,
     SequenceError,
     analyze_sequence,
+    isoelectric_point,
     normalize_dna,
+    peptide_properties,
     reverse_complement,
     transcribe,
     translate,
@@ -109,9 +117,14 @@ def test_analyze_pdb(pdb_text):
     assert result["summary"]["chains"] == 2
     assert result["summary"]["dna_chains"] == 2
     assert result["summary"]["rna_chains"] == 0
+    assert result["summary"]["protein_chains"] == 0
     assert result["summary"]["residues"] == 24
+    assert result["summary"]["nucleic_residues"] == 24
+    assert result["summary"]["protein_residues"] == 0
     for chain in result["chains"]:
         assert chain["kind"] == "DNA"
+        assert chain["trace"] == "C1'"
+        assert chain["atoms_used"] == "C1'"
         assert chain["length"] == 12
         assert chain["sequence"] == "CGCGAATTCGCG"
         assert chain["three_di"].startswith("--")
@@ -135,6 +148,98 @@ def test_empty_input_rejected():
 def test_non_nucleic_input_rejected():
     with pytest.raises(ValueError):
         analyze_structure_text("HEADER    PROTEIN\nEND\n")
+
+
+def _protein_pdb(chain: str = "A", names: str = "ALA GLU LEU VAL LYS GLY") -> str:
+    """Build a CA-only protein PDB at the exact PDB column positions."""
+    lines = []
+    for index, name in enumerate(names.split(), start=1):
+        x = 20.0 + 3.8 * index
+        y = 10.0 + (index % 3) * 1.5
+        z = 5.0 + (index % 2) * 1.1
+        fields = [" "] * 80
+
+        def put(start: int, text: str) -> None:
+            for offset, char in enumerate(text):
+                fields[start + offset] = char
+
+        put(0, "ATOM  ")
+        put(6, f"{index:5d}")
+        put(12, f"{'CA':^4s}")
+        put(17, f"{name:>3s}")
+        put(21, chain)
+        put(22, f"{index:4d}")
+        put(30, f"{x:8.3f}")
+        put(38, f"{y:8.3f}")
+        put(46, f"{z:8.3f}")
+        put(54, "  1.00")
+        put(60, " 20.00")
+        put(76, " C")
+        lines.append("".join(fields).rstrip())
+    return "\n".join(lines) + "\n"
+
+
+def test_amino_acid_detection_and_letters():
+    modified = Residue(
+        "A",
+        1,
+        "",
+        "MSE",
+        {
+            "N": Atom("N", 0.0, 0.0, 0.0),
+            "CA": Atom("CA", 1.0, 0.0, 0.0),
+            "C": Atom("C", 2.0, 0.0, 0.0),
+        },
+    )
+    assert is_amino_acid(modified) is True
+    assert amino_acid_letter("MSE") == "M"
+    assert amino_acid_letter("UNK") == "X"
+    assert amino_acid_letter("ALA") == "A"
+
+    nucleotide = Residue(
+        "A",
+        1,
+        "",
+        "DA",
+        {"C1'": Atom("C1'", 0.0, 0.0, 0.0), "P": Atom("P", 1.0, 0.0, 0.0)},
+    )
+    assert is_amino_acid(nucleotide) is False
+
+
+def test_analyze_protein_only_structure():
+    result = analyze_structure_text(_protein_pdb(), pdb_id_hint="PROT")
+    summary = result["summary"]
+    assert summary["chains"] == 1
+    assert summary["protein_chains"] == 1
+    assert summary["dna_chains"] == 0
+    assert summary["rna_chains"] == 0
+    assert summary["residues"] == 6
+    assert summary["protein_residues"] == 6
+    assert summary["nucleic_residues"] == 0
+
+    chain = result["chains"][0]
+    assert chain["kind"] == "Protein"
+    assert chain["sequence"] == "AELVKG"
+    assert chain["trace"] == "C\u03b1"
+    assert chain["atoms_used"] == "CA"
+    assert len(chain["three_di"]) == 6
+
+
+def test_analyze_mixed_protein_and_dna(pdb_text):
+    text = pdb_text.rstrip()
+    if text.endswith("END"):
+        text = text[:-3]
+    text = f"{text}\n{_protein_pdb(chain='P')}"
+
+    result = analyze_structure_text(text)
+    assert [chain["kind"] for chain in result["chains"]] == [
+        "DNA",
+        "DNA",
+        "Protein",
+    ]
+    assert result["summary"]["nucleic_residues"] == 24
+    assert result["summary"]["protein_residues"] == 6
+    assert result["summary"]["residues"] == 30
 
 
 # ------------------------------------------------------------------- fetch
@@ -234,7 +339,26 @@ def test_analyze_sequence_end_to_end():
     assert result["protein"]["has_stop"] is True
     assert result["protein"]["stop_codon"] == "UAA"
     assert result["properties"]["length"] == 22
-    assert 2800 < result["properties"]["molecular_weight_da"] < 3000
+    assert result["properties"]["molecular_weight_da"] == pytest.approx(
+        2514.87, abs=0.01
+    )
+
+
+def test_peptide_molecular_weight_subtracts_condensation_water():
+    # Free amino acid masses (Gly 75.07) minus one water per peptide bond.
+    assert peptide_properties("G")["molecular_weight_da"] == pytest.approx(75.07)
+    assert peptide_properties("GG")["molecular_weight_da"] == pytest.approx(
+        132.12, abs=0.01
+    )
+    # Ambiguous X uses the mean free-amino-acid mass.
+    ambiguous = peptide_properties("GX")
+    assert ambiguous["molecular_weight_da"] == pytest.approx(
+        75.07 + 136.90 - 18.01528, abs=0.01
+    )
+
+
+def test_isoelectric_point_is_stable():
+    assert isoelectric_point(INSULIN_PEPTIDE) == pytest.approx(3.15, abs=0.01)
 
 
 def test_template_input_matches_coding_input():

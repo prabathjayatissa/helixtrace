@@ -886,6 +886,12 @@ tbody tr:last-child td {
   border: 1px solid rgba(109, 40, 217, 0.2);
 }
 
+.badge.protein {
+  color: var(--amber);
+  background: rgba(254, 243, 199, 0.9);
+  border: 1px solid rgba(180, 83, 9, 0.25);
+}
+
 /* ---------------------------------------------------------- detail rows */
 
 .detail-row td {

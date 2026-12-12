@@ -41,7 +41,10 @@ AA_MASSES = {
     "E": 147.13, "Q": 146.15, "G": 75.07, "H": 155.16, "I": 131.17,
     "L": 131.17, "K": 146.19, "M": 149.21, "F": 165.19, "P": 115.13,
     "S": 105.09, "T": 119.12, "W": 204.23, "Y": 181.19, "V": 117.15,
+    # Ambiguous residue: mean free-amino-acid mass of the 20 standard residues.
+    "X": 136.90,
 }
+WATER_MASS = 18.01528
 
 KYTE_DOOLITTLE = {
     "A": 1.8, "R": -4.5, "N": -3.5, "D": -3.5, "C": 2.5,
@@ -223,7 +226,10 @@ def peptide_properties(sequence: str) -> dict:
             "aromaticity": 0.0,
         }
 
-    molecular_weight = sum(AA_MASSES.get(aa, 0.0) for aa in peptide) + 18.01528
+    molecular_weight = (
+        sum(AA_MASSES.get(aa, 0.0) for aa in peptide)
+        - (length - 1) * WATER_MASS
+    )
     gravy = sum(KYTE_DOOLITTLE.get(aa, 0.0) for aa in peptide) / length
     aromaticity = sum(1 for aa in peptide if aa in "FWY") / length
 

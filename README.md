@@ -4,10 +4,11 @@
 
 
 
-**DNA structural alphabet + central dogma explorer.** Feed HelixTrace a
-PDB/mmCIF structure (by RCSB ID, upload, or pasted text) and it finds every
-nucleic acid chain, encodes each nucleotide as a 3DI-style structural token,
-and reports a clean **3DI type / length / source** table.
+**DNA, RNA and protein structural alphabet + central dogma explorer.**
+Feed HelixTrace a PDB/mmCIF structure (by RCSB ID, upload, or pasted text)
+and it finds every nucleic-acid and protein chain, encodes each residue as a
+transparent structural token, and reports a clean **type / length / source**
+table. Protein chains use the Cα trace; nucleotides use C1′.
 
 It also runs the other direction: paste a DNA sequence to transcribe mRNA,
 translate a peptide, inspect the codon table and physicochemical properties,
@@ -30,7 +31,8 @@ pip install -r requirements.txt
 
 Open <http://127.0.0.1:8000>.
 
-- **PDB ID** tab: try `1BNA`, or click **bundled 1BNA (offline)**.
+- **PDB ID** tab: try `1BNA` (DNA), `1EHZ` (RNA) or `5YOD` (protein), or click
+  **bundled 1BNA (offline)**.
 - **DNA sequence** tab: click **Load an example** for an insulin fragment.
 
 Run the tests:
@@ -44,23 +46,27 @@ python3 -m pytest -q
 
 ## What it does
 
-### 1. Structure → 3DI table
+### 1. Structure → structural alphabet table
 
 1. **Parses** the first model of a PDB or mmCIF file (no Biopython needed).
-2. **Finds nucleic chains** by looking for residues with a C1′ or P atom.
-   DNA vs RNA is decided from residue names and the presence of O2′.
-3. **Encodes** every residue from two overlapping C1′ pseudo-dihedrals.
+2. **Finds chains** by residue type:
+   - a **nucleotide** has a C1′ or P atom; DNA vs RNA is decided from residue
+     names and the presence of O2′;
+   - an **amino acid** matches a standard or common modified residue code
+     (or carries an N–CA–C backbone). Ligands and water are skipped.
+3. **Encodes** every residue from two overlapping pseudo-dihedrals along one
+   trace per chain: C1′ for nucleotides, Cα for proteins.
 4. **Reports** one row per chain:
 
 | Column | Meaning |
 | --- | --- |
-| **3DI type** | The chain's 20-state token string, coloured per state, plus its dominant token. |
-| **length** | Number of nucleotides with a usable representative atom. |
-| **source** | PDB entry ID and chain ID (upload name for local files). |
+| **structural type** | The chain's 20-state token string, coloured per state, plus its dominant token. |
+| **length** | Number of residues with a usable representative atom (`nt` or `aa`). |
+| **source** | PDB entry ID, chain ID and the detected kind (upload name for local files). |
 
-Click any row to expand the base sequence, full 3DI string, base composition,
+Click any row to expand the sequence, full token string, composition,
 representative atom, mean bend, and a per-token legend with the dihedral bins.
-**Download CSV** exports exactly the three table columns.
+**Download CSV** exports kind, token string, length and source.
 
 DNA chain rows also offer **Transcribe & translate this chain**, which fills
 the sequence tab with that fragment. A structural fragment is not guaranteed to
@@ -75,9 +81,9 @@ start at a real start codon, so the resulting peptide may be arbitrary.
   optionally stopping at the first stop codon.
 - **Outputs:** DNA, mRNA and peptide sequences with lengths and copy buttons;
   a codon-by-codon table (DNA codon → mRNA codon → amino acid); peptide
-  molecular weight, net charge at pH 7.4, isoelectric point, GRAVY and
-  aromaticity; warnings for missing stops, incomplete codons and ambiguous
-  bases.
+  molecular weight (average masses, with one water lost per peptide bond),
+  net charge at pH 7.4, isoelectric point, GRAVY and aromaticity; warnings for
+  missing stops, incomplete codons and ambiguous bases.
 - **FASTA export** writes all three sequences.
 
 The input is treated as **mature coding DNA**. Introns and splicing are out of
@@ -108,25 +114,32 @@ Hugging Face ESMFold Space.
 
 The 3D model is a prediction, **not** an experimentally determined structure.
 
-### The 3DI-style alphabet
+### The structural alphabet
 
-Foldseek's 3DI alphabet is trained on protein backbones. There is no official
-DNA 3DI, so HelixTrace uses a transparent, deterministic analogue instead.
+Foldseek's 3DI alphabet is trained on protein backbones. HelixTrace does not
+reimplement that trained model; it uses a transparent, deterministic analogue
+for both nucleic acids and proteins, so chains stay comparable.
 
-For residue *i* (C1′ trace, with P as fallback at 5′ termini):
+For residue *i* (C1′ trace for nucleotides, Cα trace for proteins):
 
 ```text
 D1 = dihedral( i-2, i-1, i,   i+1 )   # curvature, 5 bins
 D2 = dihedral( i-1, i,   i+1, i+2 )   # twist,     4 bins
 ```
 
+Each chain uses a **single atom type** for the whole trace. The atom with the
+highest coverage is chosen, with C1′ preferred on ties and P as the fallback
+for chains without C1′. Residues missing that atom are skipped rather than
+mixed into a window, so no dihedral compares different parts of neighbouring
+residues.
+
 `D1` is split into five equal bins over `[-180°, 180°]`, `D2` into four,
 giving `5 × 4 = 20` states labelled `A`–`T`. The first two and last two
 residues of each chain are `-` because they lack a full five-point window.
 
 This describes *local backbone shape* in the spirit of 3DI. It is **not** a
-reimplementation of Foldseek's trained model, and should not be compared to
-protein 3DI tokens directly.
+reimplementation of Foldseek's trained model, and its tokens should not be
+compared to Foldseek 3DI tokens directly.
 
 ---
 
@@ -184,7 +197,7 @@ Response (trimmed):
   },
   "properties": {
     "length": 22,
-    "molecular_weight_da": 2911.21,
+    "molecular_weight_da": 2514.87,
     "net_charge_ph7": -2.45,
     "isoelectric_point": 3.15,
     "gravy": 0.29,
@@ -241,7 +254,7 @@ DNA_PDB/
 │   │   ├── fetch.py         # RCSB downloads
 │   │   └── net.py           # shared TLS/CA handling
 │   └── static/
-│       ├── index.html       # 3DI + central-dogma UI
+│       ├── index.html       # structural-alphabet + central-dogma UI
 │       ├── styles.css
 │       ├── app.js
 │       └── vendor/
@@ -263,14 +276,25 @@ DNA_PDB/
 
 - Only the **first model** of an NMR ensemble is read.
 - The mmCIF reader handles `_atom_site` loops; it is not a general CIF library.
-- C1′ is used as the single trace point. Base-pairing, groove width and
-  helical parameters are intentionally out of scope.
+- Each chain uses one trace atom: C1′ for nucleotides (P when C1′ is absent)
+  and Cα for proteins. Base-pairing, groove width, secondary-structure
+  assignment and helical parameters are intentionally out of scope.
+- Protein chains need a Cα atom. Residues without one are skipped, so the
+  reported length can be slightly shorter than the deposited chain.
 - Modified nucleotides are accepted when sugar atoms are present; their base
   letter falls back to the last character of the residue name (e.g. `5MC` → C).
+- Common modified amino acids (MSE, SEP, TPO, PTR, and similar) map to their
+  parent one-letter code; unknown residues become `X`.
 - Altlocs B are ignored when a blank/A atom already exists.
 - Upload limit: 30 MB.
 - Sequence input is treated as mature coding DNA; there is no exon/intron
   model and no ORF auto-detection.
+- Peptide molecular weight uses average free-amino-acid masses minus one water
+  per peptide bond. Ambiguous `X` contributes the mean free-amino-acid mass
+  (136.90 Da), so masses containing `X` are approximate.
+- pI and net charge use the pKa table in `sequence.py` (Lehninger-like values).
+  Other tools use different pKa sets, so absolute pI values can differ by a few
+  tenths; the reported numbers are internally consistent.
 - ESMFold prediction is capped at 400 aa, requires network access, and sends
   the peptide sequence to Meta's public ESM Atlas service, with a fallback to
   a public Hugging Face ESMFold Space. It is a prediction, not an experimental
@@ -278,4 +302,5 @@ DNA_PDB/
 - The bundled **3Dmol.js** viewer is BSD-3-Clause licensed; its license is in
   `app/static/vendor/3Dmol-LICENSE.txt`.
 - U is rejected in DNA input. RNA chains extracted from a structure are shown
-  in the 3DI table but are not auto-fed into the DNA conversion tab.
+  in the structural-alphabet table but are not auto-fed into the DNA
+  conversion tab.

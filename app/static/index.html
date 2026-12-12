@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HelixTrace · DNA 3DI & Central Dogma Explorer</title>
-  <meta name="description" content="Turn PDB and mmCIF DNA structures into a transparent 3DI-style structural alphabet, then transcribe, translate and fold sequences.">
+  <title>HelixTrace · DNA &amp; Protein Structural Alphabet Explorer</title>
+  <meta name="description" content="Turn PDB and mmCIF DNA, RNA and protein structures into a transparent structural alphabet, then transcribe, translate and fold sequences.">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -20,7 +20,7 @@
       </span>
       <span class="brand-text">
         <strong>HelixTrace</strong>
-        <small>DNA 3DI + central dogma</small>
+        <small>DNA 3DI + protein Cα</small>
       </span>
     </a>
     <nav class="site-nav" aria-label="Sections">
@@ -35,15 +35,15 @@
     <section class="hero">
       <div class="hero-copy">
         <span class="eyebrow">Structure &rarr; sequence &rarr; shape</span>
-        <h1>Trace DNA from base pairs to folded peptide.</h1>
+        <h1>Trace DNA and protein structure from base pairs to folded shape.</h1>
         <p class="lede">
           Fetch an RCSB entry, drop a structure file, or paste coordinates.
-          HelixTrace finds nucleic chains and encodes each residue as a
-          3DI-style token. Or paste a DNA sequence to transcribe mRNA,
-          translate a peptide, and predict its 3D fold.
+          HelixTrace finds DNA, RNA and protein chains and encodes each
+          residue as a transparent structural token. Or paste a DNA sequence
+          to transcribe mRNA, translate a peptide, and predict its 3D fold.
         </p>
         <ul class="feature-list">
-          <li><span class="dot dot-teal"></span>20-state DNA alphabet from backbone pseudo-dihedrals</li>
+          <li><span class="dot dot-teal"></span>20-state DNA and protein alphabets from backbone pseudo-dihedrals</li>
           <li><span class="dot dot-violet"></span>DNA &rarr; mRNA &rarr; peptide with a full codon table</li>
           <li><span class="dot dot-amber"></span>ESMFold prediction with an interactive 3D viewer</li>
           <li><span class="dot dot-teal"></span>Works offline for parsing and sequence conversion</li>
@@ -114,8 +114,8 @@
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <strong>Drop a .pdb or .cif file</strong>
-            <span id="file-name">or click to browse &middot; up to 30 MB</span>
+            <strong>Drop a DNA, RNA or protein structure</strong>
+            <span id="file-name">.pdb / .cif · or click to browse &middot; up to 30 MB</span>
           </label>
           <div class="pane-actions">
             <button class="primary" type="submit"><span class="btn-label">Analyze file</span></button>
@@ -197,7 +197,7 @@
           <table>
             <thead>
               <tr>
-                <th scope="col">3DI type</th>
+                <th scope="col">structural type</th>
                 <th scope="col" class="length-col">length</th>
                 <th scope="col">source</th>
               </tr>
@@ -208,10 +208,11 @@
       </div>
 
       <p class="footnote">
-        Tokens describe local C1&prime; backbone shape: two overlapping
-        pseudo-dihedrals quantised into 5 curvature &times; 4 twist bins.
-        The terminal residues of each chain are shown as <code>-</code>
-        because they lack a full five-point window.
+        Tokens describe local backbone shape: two overlapping pseudo-dihedrals
+        quantised into 5 curvature &times; 4 twist bins. Nucleic acids use the
+        C1&prime; trace and proteins use the C&alpha; trace. Terminal residues of
+        each chain are shown as <code>-</code> because they lack a full
+        five-point window.
       </p>
     </section>
 
@@ -301,22 +302,26 @@
           <span class="method-num">01</span>
           <h3>Chain detection</h3>
           <p>Residues are treated as nucleotides when they carry a C1&prime; or
-            P atom. Chains are labelled DNA or RNA by residue names and the
-            presence of O2&prime;, so mixed structures stay honest.</p>
+            P atom, and as amino acids when they match a standard or common
+            modified residue code (or carry an N&ndash;CA&ndash;C backbone).
+            Chains are labelled DNA, RNA or protein, so mixed complexes stay
+            honest.</p>
         </article>
         <article class="method-card">
           <span class="method-num">02</span>
-          <h3>3DI-style encoding</h3>
+          <h3>Structural alphabet</h3>
           <p>For each residue, HelixTrace measures two overlapping
-            pseudo-dihedrals along the C1&prime; trace and quantises them into
-            20 states &mdash; five curvature bins by four twist bins.</p>
+            pseudo-dihedrals along a single trace and quantises them into
+            20 states &mdash; five curvature bins by four twist bins.
+            Nucleic acids use C1&prime;; proteins use C&alpha;.</p>
         </article>
         <article class="method-card">
           <span class="method-num">03</span>
           <h3>Honest scope</h3>
-          <p>Foldseek&rsquo;s 3DI model is trained on protein backbones; there is
-            no official DNA 3DI. This is a deterministic, DNA-oriented
-            analogue, not a reimplementation of the trained model.</p>
+          <p>Foldseek&rsquo;s 3DI model is trained on protein backbones and is
+            not reimplemented here. HelixTrace&rsquo;s 20-state alphabet is a
+            deterministic, transparent analogue for both DNA/RNA and protein
+            traces, not the trained 3DI model.</p>
         </article>
       </div>
     </section>
@@ -328,7 +333,7 @@
       <span class="footer-affiliation">University of Applied Science Technikum-Wien</span>
     </div>
     <div class="footer-meta">
-      <span>HelixTrace &middot; DNA 3DI &amp; central dogma</span>
+      <span>HelixTrace &middot; DNA, RNA &amp; protein structural alphabet</span>
       <a href="/docs">API docs</a>
     </div>
   </footer>

@@ -31,10 +31,10 @@ MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 app = FastAPI(
     title="HelixTrace",
     description=(
-        "DNA 3DI structural explorer plus a DNA → mRNA → peptide → ESMFold "
-        "central-dogma workflow."
+        "DNA, RNA and protein structural-alphabet explorer plus a "
+        "DNA → mRNA → peptide → ESMFold central-dogma workflow."
     ),
-    version="2.0.0",
+    version="2.1.0",
 )
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -60,7 +60,7 @@ async def index() -> FileResponse:
 
 @app.get("/api/health")
 async def health() -> dict:
-    return {"status": "ok", "service": "helixtrace", "version": "2.0.0"}
+    return {"status": "ok", "service": "helixtrace", "version": "2.1.0"}
 
 
 @app.get("/api/sample")

@@ -1,14 +1,12 @@
-"""A small, DNA-aware 3DI-style structural alphabet.
+"""A small, transparent 3DI-style structural alphabet.
 
 Foldseek's 3DI alphabet is trained on protein backbones.  There is no
-official DNA 3DI model, so HelixTrace uses a transparent, deterministic
-analogue instead: for every residue it measures two overlapping
-pseudo-dihedrals along the C1' trace and quantises them into a
-5 curvature bins x 4 twist bins = 20 state alphabet.
-
-The result is a one-letter token per residue that describes local
-backbone shape, in the same spirit as 3DI without pretending to be the
-trained Foldseek model.
+official DNA 3DI model, so HelixTrace uses a deterministic analogue:
+for every residue it measures two overlapping pseudo-dihedrals along a
+single trace and quantises them into a 5 curvature bins x 4 twist bins =
+20 state alphabet.  Nucleic acids use the C1' trace; proteins use the
+Cα trace.  The same 20-state scheme is used for both so the table stays
+comparable, but neither is the trained Foldseek model.
 """
 
 from __future__ import annotations

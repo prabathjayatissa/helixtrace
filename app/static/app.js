@@ -38,6 +38,31 @@
     U: "#e11d48",
     N: "#94a3b8",
   };
+  const AA_ORDER = "ACDEFGHIKLMNPQRSTVWY".split("");
+  const AA_COLORS = {
+    A: "#0d9488",
+    C: "#2563eb",
+    D: "#dc2626",
+    E: "#b91c1c",
+    F: "#7c3aed",
+    G: "#059669",
+    H: "#0891b2",
+    I: "#65a30d",
+    K: "#0284c7",
+    L: "#4d7c0f",
+    M: "#ca8a04",
+    N: "#9333ea",
+    P: "#d97706",
+    Q: "#c026d3",
+    R: "#1d4ed8",
+    S: "#0f766e",
+    T: "#a16207",
+    V: "#16a34a",
+    W: "#6d28d9",
+    Y: "#b45309",
+    X: "#94a3b8",
+  };
+  const FALLBACK_COLOR = "#94a3b8";
 
   const state = {
     mode: "id",
@@ -145,30 +170,39 @@
     return block;
   }
 
-  function compositionBlock(composition, total) {
+  function compositionBlock(composition, total, kind) {
     const wrap = el("div");
     const bar = el("div", "composition-bar");
     const key = el("div", "composition-key");
+    const isProtein = kind === "Protein";
+    const palette = isProtein ? AA_COLORS : BASE_COLORS;
+    const known = isProtein
+      ? [...AA_ORDER, "X", "B", "Z", "U", "O"]
+      : ["A", "C", "G", "T", "U", "N"];
+    const extras = Object.keys(composition).filter(
+      (unit) => !known.includes(unit)
+    );
     let any = false;
 
-    ["A", "C", "G", "T", "U", "N"].forEach((base) => {
-      const count = composition[base] || 0;
+    [...known, ...extras].forEach((unit) => {
+      const count = composition[unit] || 0;
       if (!count) return;
       any = true;
       const pct = total ? (count / total) * 100 : 0;
+      const color = palette[unit] || FALLBACK_COLOR;
 
       const segment = el("span", "composition-seg");
       segment.style.width = `${pct}%`;
-      segment.style.background = BASE_COLORS[base];
-      segment.title = `${base}: ${count} (${pct.toFixed(1)}%)`;
+      segment.style.background = color;
+      segment.title = `${unit}: ${count} (${pct.toFixed(1)}%)`;
       bar.appendChild(segment);
 
       const keyItem = el("span");
       const dot = el("span", "base-dot");
-      dot.style.background = BASE_COLORS[base];
+      dot.style.background = color;
       keyItem.appendChild(dot);
       keyItem.appendChild(
-        document.createTextNode(`${base} ${pct.toFixed(0)}% · ${count}`)
+        document.createTextNode(`${unit} ${pct.toFixed(0)}% · ${count}`)
       );
       key.appendChild(keyItem);
     });
@@ -182,20 +216,27 @@
 
   function buildDetails(chain, structureId) {
     const grid = el("div", "detail-grid");
+    const isProtein = chain.kind === "Protein";
+    const unit = isProtein ? "aa" : "nt";
 
     grid.appendChild(
-      detailBlock("Base sequence", el("code", "seq", chain.sequence || "—"))
+      detailBlock(
+        isProtein ? "Amino acid sequence" : "Base sequence",
+        el("code", "seq", chain.sequence || "—")
+      )
     );
 
     const diBlock = el("div", "detail-block");
-    diBlock.appendChild(el("div", "detail-label", "Full 3DI sequence"));
+    diBlock.appendChild(
+      el("div", "detail-label", isProtein ? "Full Cα alphabet" : "Full 3DI sequence")
+    );
     diBlock.appendChild(el("code", "seq", chain.three_di || "—"));
     grid.appendChild(diBlock);
 
     grid.appendChild(
       detailBlock(
-        "Base composition",
-        compositionBlock(chain.composition || {}, chain.length)
+        isProtein ? "Amino acid composition" : "Base composition",
+        compositionBlock(chain.composition || {}, chain.length, chain.kind)
       )
     );
 
@@ -206,7 +247,7 @@
     if (chain.mean_bend_deg !== null && chain.mean_bend_deg !== undefined) {
       pills.appendChild(statPill("Mean bend", `${chain.mean_bend_deg}°`));
     }
-    pills.appendChild(statPill("Length", `${chain.length} nt`));
+    pills.appendChild(statPill("Length", `${chain.length} ${unit}`));
     pills.appendChild(statPill("Chain", chain.chain_id));
     stats.appendChild(pills);
     grid.appendChild(stats);
@@ -288,7 +329,9 @@
 
     const lengthCell = el("td", "length-cell");
     lengthCell.appendChild(el("span", "length-num", String(chain.length)));
-    lengthCell.appendChild(el("span", "unit", "nt"));
+    lengthCell.appendChild(
+      el("span", "unit", chain.kind === "Protein" ? "aa" : "nt")
+    );
 
     const sourceCell = el("td", "source-cell");
     const sourceInner = el("div", "source-inner");
@@ -330,22 +373,35 @@
     container.replaceChildren();
     const summary = data.summary;
 
+    const chainParts = [];
+    if (summary.dna_chains) chainParts.push(`${summary.dna_chains} DNA`);
+    if (summary.rna_chains) chainParts.push(`${summary.rna_chains} RNA`);
+    if (summary.protein_chains) chainParts.push(`${summary.protein_chains} protein`);
+
+    const residueParts = [];
+    if (summary.nucleic_residues) {
+      residueParts.push(`${summary.nucleic_residues} nt`);
+    }
+    if (summary.protein_residues) {
+      residueParts.push(`${summary.protein_residues} aa`);
+    }
+
     const cards = [
       ["Structure", data.structure.id, data.structure.format.toUpperCase(), "mono"],
       [
         "Chains",
         String(summary.chains),
-        `${summary.dna_chains} DNA · ${summary.rna_chains} RNA`,
+        chainParts.join(" · ") || "none",
       ],
       [
-        "Nucleotides",
+        "Residues",
         String(summary.residues),
-        "with C1′ / P coordinates",
+        residueParts.join(" · ") || "none",
       ],
       [
-        "3DI types used",
+        "Structural types",
         `${summary.types_used} / 20`,
-        "distinct structural states",
+        "distinct states across all chains",
       ],
     ];
 
@@ -370,7 +426,7 @@
     $("#structure-subtitle").textContent =
       `${structureId} · ${data.structure.format.toUpperCase()} · ` +
       `${data.summary.chains} chain${data.summary.chains === 1 ? "" : "s"} · ` +
-      `${data.summary.residues} nucleotides`;
+      `${data.summary.residues} residues`;
 
     renderSummary(data);
 
@@ -619,7 +675,7 @@
 
     const chainWord = data.summary.chains === 1 ? "chain" : "chains";
     setStatus(
-      `Encoded ${data.summary.residues} nucleotides across ` +
+      `Encoded ${data.summary.residues} residues across ` +
         `${data.summary.chains} ${chainWord} in ${formatElapsed(data.elapsed_ms)}.`
     );
   }
@@ -1166,8 +1222,9 @@
   $("#download-csv").addEventListener("click", () => {
     if (!state.last) return;
     const rows = [
-      ["3DI type", "length", "source"],
+      ["kind", "structural type", "length", "source"],
       ...state.last.chains.map((chain) => [
+        chain.kind,
         chain.three_di,
         chain.length,
         chain.source,
